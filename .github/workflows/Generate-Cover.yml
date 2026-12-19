@@ -33,6 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
       - name: Generer avec Gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -48,16 +49,11 @@ jobs:
           palette = os.environ["PALETTE"]
           ratio = os.environ["ASPECT_RATIO"]
           prompt = (
-              "Premium digital product cover, clean editorial design, warm cream background, "
-              f"rich saturated colors: {palette}. Strong contrast, not pale, not washed out. "
-              "Top center, small uppercase label with exact text: KIT VISUEL CREATEUR. "
-              f"Below it, one large elegant serif title with exact text: {product}. "
-              "Spell every word letter by letter exactly as written, no accents added, no extra letters. "
-              "Below the title, small exact subtitle: Fonds, cadres et guides HD. "
-              "Bottom half: exactly three neat vertical smartphone mockups side by side showing abstract "
-              "social media backgrounds and clean frame overlays in the same palette, sharp edges, aligned. "
-              "Dark cacao brown text for readability. "
-              "Absolutely no other text anywhere, no brand names, no logos, no watermark, no gibberish letters."
+              "Rich saturated abstract background artwork only, deep terracotta orange, warm cream and dark cacao brown, "
+              f"palette: {palette}. Bold geometric arches and frame shapes, premium editorial style, strong contrast, "
+              "not pale, not pastel, not washed out. Three elegant blank vertical smartphone mockups in the lower half "
+              "showing abstract geometric backgrounds, screens completely blank with no writing. "
+              "Top third is calm empty cream space. Absolutely no text, no letters, no words, no logos, no watermark anywhere."
           )
           name = re.sub(r'[^a-zA-Z0-9_-]+', '-', os.environ["FILENAME"]).strip('-') or "cover"
           url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
@@ -74,8 +70,43 @@ jobs:
           img = next(p.get("inlineData") or p.get("inline_data") for p in parts if p.get("inlineData") or p.get("inline_data"))
           pathlib.Path("covers").mkdir(exist_ok=True)
           out = pathlib.Path("covers") / f"{name}.png"
-          out.write_bytes(base64.b64decode(img["data"]))
-          print(f"OK {out} format {ratio}")
+          raw = base64.b64decode(img["data"])
+          # Plan B : le texte est ecrit par le script, zero faute possible
+          import io, glob
+          from PIL import Image, ImageDraw, ImageFont
+          sizes = {"16:9": (1600, 900), "1:1": (1400, 1400), "4:3": (1600, 1200)}
+          W, H = sizes.get(ratio, (1600, 900))
+          im = Image.open(io.BytesIO(raw)).convert("RGB")
+          scale = max(W / im.width, H / im.height)
+          im = im.resize((int(im.width * scale), int(im.height * scale)))
+          x = (im.width - W) // 2; y = (im.height - H) // 2
+          im = im.crop((x, y, x + W, y + H))
+          overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+          d = ImageDraw.Draw(overlay)
+          panel_h = int(H * 0.40)
+          d.rectangle([0, 0, W, panel_h], fill=(250, 243, 232, 242))
+          d.rectangle([0, panel_h, W, panel_h + 8], fill=(184, 92, 56, 255))
+          im = Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB")
+          d = ImageDraw.Draw(im)
+          def font(size, bold=True):
+              pats = ["/usr/share/fonts/**/DejaVuSerif-Bold.ttf", "/usr/share/fonts/**/DejaVuSans-Bold.ttf", "/usr/share/fonts/**/*.ttf"]
+              for p in pats:
+                  f = glob.glob(p, recursive=True)
+                  if f:
+                      return ImageFont.truetype(f[0], size)
+              return ImageFont.load_default()
+          def centered(text, y, size, color):
+              f = font(size)
+              while size > 20 and d.textlength(text, font=f) > W * 0.88:
+                  size -= 4; f = font(size)
+              d.text(((W - d.textlength(text, font=f)) / 2, y), text, font=f, fill=color)
+              return size
+          cacao = (62, 39, 28); terra = (184, 92, 56)
+          centered("KIT VISUEL CREATEUR", int(H * 0.055), int(H * 0.045), terra)
+          centered(product, int(H * 0.13), int(H * 0.105), cacao)
+          centered("Fonds, cadres et guides HD", int(H * 0.285), int(H * 0.05), cacao)
+          im.save(out, "PNG")
+          print(f"OK {out} format {ratio} {W}x{H}")
           PY
       - name: Commit cover
         run: |
