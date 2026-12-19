@@ -1,4 +1,4 @@
-name: Generate cover V2 premium.yml
+name: Generate cover V2 premium
 "on":
   workflow_dispatch:
     inputs:
