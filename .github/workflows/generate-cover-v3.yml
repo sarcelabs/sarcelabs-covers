@@ -1,0 +1,72 @@
+name: Generate cover V3 reference
+"on":
+  workflow_dispatch:
+    inputs:
+      product_name:
+        description: "Nom collection"
+        required: true
+        default: "Collection Terracotta"
+        type: string
+      palette:
+        description: "Palette"
+        required: true
+        default: "deep terracotta, warm cream, dark cacao brown, copper gold"
+        type: string
+      filename:
+        description: "Fichier sans extension"
+        required: true
+        default: "cover-v3-terracotta"
+        type: string
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generer V3 depuis reference
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PRODUCT_NAME: ${{ inputs.product_name }}
+          PALETTE: ${{ inputs.palette }}
+          FILENAME: ${{ inputs.filename }}
+        run: |
+          python3 << 'PY'
+          import os, json, base64, urllib.request, urllib.error, pathlib, re
+          key=os.environ["GEMINI_API_KEY"]; product=os.environ["PRODUCT_NAME"].upper(); palette=os.environ["PALETTE"]
+          ref=pathlib.Path("reference-cover.jpg")
+          if not ref.exists():
+              print("ERREUR: reference-cover.jpg introuvable a la racine du repo"); raise SystemExit(1)
+          prompt=(
+            "Edit this exact Gumroad product thumbnail image. Keep the exact same composition, layout, card positions, "
+            "frame positions, sizes, angles, dark charcoal-obsidian background, lighting and glow. Do not move anything. "
+            f"Only recolor the layered cards and accents to this palette: {palette}. "
+            f"Replace the top pill badge text 'BATCH #02' with '{product}', same pill style, wider if needed. "
+            "Keep the title 'KIT VISUEL CREATEUR' exactly, keep subtitle '10 PNG HD - 2048x2048' exactly, "
+            "keep bottom pill '4,90 EUR - ZIP' exactly. Clean, simplified, legible in tiny mobile grid. "
+            "No extra text, no extra badges, no watermark."
+          )
+          name=re.sub(r'[^a-zA-Z0-9_-]+','-',os.environ["FILENAME"]).strip('-') or "cover-v3"
+          url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
+          payload={"contents":[{"parts":[
+              {"text":prompt},
+              {"inlineData":{"mimeType":"image/jpeg","data":base64.b64encode(ref.read_bytes()).decode()}}
+          ]}],"generationConfig":{"imageConfig":{"aspectRatio":"1:1"}}}
+          req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
+          try:
+              with urllib.request.urlopen(req) as r: data=json.load(r)
+          except urllib.error.HTTPError as e:
+              print("ERREUR GEMINI",e.code); print(e.read().decode()); raise SystemExit(1)
+          parts=data["candidates"][0]["content"]["parts"]
+          img=next(p.get("inlineData") or p.get("inline_data") for p in parts if p.get("inlineData") or p.get("inline_data"))
+          pathlib.Path("covers").mkdir(exist_ok=True)
+          out=pathlib.Path("covers")/f"{name}.png"
+          out.write_bytes(base64.b64decode(img["data"])); print("OK",out)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add covers/
+          git commit -m "cover v3: ${{ inputs.filename }}" || echo "rien"
+          git push
