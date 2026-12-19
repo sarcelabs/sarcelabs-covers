@@ -1,0 +1,51 @@
+name: Fix cover pills
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
+      - name: Reecrire les pastilles
+        run: |
+          python3 << 'PY'
+          import json, pathlib, glob
+          from PIL import Image, ImageDraw, ImageFont, ImageFilter
+          cols=json.load(open("collections.json",encoding="utf-8"))
+          outdir=pathlib.Path("covers-final"); outdir.mkdir(exist_ok=True)
+          def font(size):
+              f=glob.glob("/usr/share/fonts/**/DejaVuSans-Bold.ttf",recursive=True)
+              return ImageFont.truetype(f[0],size) if f else ImageFont.load_default()
+          for col in cols:
+              src=pathlib.Path("covers-v3")/f"cover-{col['slug']}.png"
+              if not src.exists():
+                  print("MANQUE",src); continue
+              im=Image.open(src).convert("RGB"); W,H=im.size
+              # effacer ancienne pastille : patch sombre floute en haut centre
+              mask=Image.new("L",(W,H),0); md=ImageDraw.Draw(mask)
+              md.rounded_rectangle([W*0.30,H*0.015,W*0.70,H*0.115],radius=int(H*0.05),fill=255)
+              mask=mask.filter(ImageFilter.GaussianBlur(int(W*0.012)))
+              bg=Image.new("RGB",(W,H),(18,15,13))
+              im=Image.composite(bg,im,mask)
+              d=ImageDraw.Draw(im)
+              lines=col["name"].upper().split(" ",1)
+              f=font(int(W*0.026))
+              tw=max(d.textlength(t,font=f) for t in lines)
+              pw=tw+W*0.07; ph=H*0.082; x0=(W-pw)/2; y0=H*0.028
+              d.rounded_rectangle([x0,y0,x0+pw,y0+ph],radius=int(ph/2),fill=(216,164,120))
+              ty=y0+ph*0.14
+              for t in lines:
+                  d.text(((W-d.textlength(t,font=f))/2,ty),t,font=f,fill=(30,20,16))
+                  ty+=W*0.032
+              out=outdir/f"cover-{col['slug']}.png"; im.save(out,"PNG"); print("OK",out)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add covers-final/
+          git commit -m "covers final pastilles corrigees" || echo "rien"
+          git push
