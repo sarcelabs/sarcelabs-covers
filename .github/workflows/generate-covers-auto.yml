@@ -1,0 +1,89 @@
+name: Generate covers auto
+"on":
+  workflow_dispatch:
+  push:
+    paths:
+      - "collections.json"
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
+      - name: Generer les covers manquantes
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 << 'PY'
+          import os, json, base64, urllib.request, urllib.error, pathlib, io, glob, time
+          from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+          key = os.environ["GEMINI_API_KEY"]
+          cols = json.load(open("collections.json", encoding="utf-8"))
+          W, H = 1600, 900
+          panel_h = int(H * 0.38)
+          area_h = H - panel_h
+          def font(size):
+              for p in ["/usr/share/fonts/**/DejaVuSerif-Bold.ttf", "/usr/share/fonts/**/DejaVuSans-Bold.ttf", "/usr/share/fonts/**/*.ttf"]:
+                  f = glob.glob(p, recursive=True)
+                  if f: return ImageFont.truetype(f[0], size)
+              return ImageFont.load_default()
+          for col in cols:
+              out = pathlib.Path("covers") / f"cover-{col['slug']}.png"
+              if out.exists():
+                  print("SKIP deja la:", out); continue
+              print("GENERE:", col["name"])
+              prompt = (
+                  "Wide panoramic photorealistic product mockup, studio lighting: exactly three large modern smartphones "
+                  "standing upright side by side, close together in the center, filling almost the full height of the image, "
+                  "clearly recognizable as phones, thick black bezels, rounded corners, visible side buttons, "
+                  "small camera notch at top of each screen, strong drop shadows. "
+                  "Entire phones visible top to bottom, small margin above and below, nothing cropped. "
+                  "Solid very dark background extending to all edges, high contrast with the phones. "
+                  f"Each screen shows one simple minimal abstract design, one large arch shape, palette: {col['palette']}, "
+                  "rich saturated deep colors, lots of empty cream space on screen, not busy, no patterns. "
+                  "Absolutely no text, no letters, no words, no logos, no watermark anywhere."
+              )
+              url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
+              payload = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"imageConfig": {"aspectRatio": "21:9"}}}
+              req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key})
+              try:
+                  with urllib.request.urlopen(req) as r:
+                      data = json.load(r)
+              except urllib.error.HTTPError as e:
+                  print("ERREUR GEMINI", e.code); print(e.read().decode()); raise SystemExit(1)
+              parts = data["candidates"][0]["content"]["parts"]
+              img = next(p.get("inlineData") or p.get("inline_data") for p in parts if p.get("inlineData") or p.get("inline_data"))
+              src = Image.open(io.BytesIO(base64.b64decode(img["data"]))).convert("RGB")
+              src = ImageEnhance.Color(src).enhance(1.25)
+              src = ImageEnhance.Contrast(src).enhance(1.12)
+              scale = max(W / src.width, area_h / src.height)
+              src = src.resize((int(src.width * scale), int(src.height * scale)))
+              x = (src.width - W) // 2; y = (src.height - area_h) // 2
+              src = src.crop((x, y, x + W, y + area_h))
+              im = Image.new("RGB", (W, H), (250, 243, 232))
+              im.paste(src, (0, panel_h))
+              d = ImageDraw.Draw(im)
+              d.rectangle([0, panel_h - 8, W, panel_h], fill=(184, 92, 56))
+              def centered(text, yy, size, color):
+                  f = font(size)
+                  while size > 20 and d.textlength(text, font=f) > W * 0.88:
+                      size -= 4; f = font(size)
+                  d.text(((W - d.textlength(text, font=f)) / 2, yy), text, font=f, fill=color)
+              cacao = (62, 39, 28); terra = (184, 92, 56)
+              centered("KIT VISUEL CREATEUR", int(H * 0.05), int(H * 0.045), terra)
+              centered(col["name"], int(H * 0.12), int(H * 0.105), cacao)
+              centered("Fonds, cadres et guides HD", int(H * 0.27), int(H * 0.05), cacao)
+              out.parent.mkdir(exist_ok=True)
+              im.save(out, "PNG")
+              print("OK", out)
+              time.sleep(2)
+          PY
+      - name: Commit covers
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add covers/
+          git commit -m "covers auto" || echo "rien a commit"
+          git push
