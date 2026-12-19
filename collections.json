@@ -1,0 +1,250 @@
+[
+  {
+    "slug": "terracotta",
+    "name": "Collection Terracotta",
+    "palette": "deep terracotta, warm cream, dark cacao brown",
+    "publish_date": "2026-12-21",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "sauge",
+    "name": "Collection Sauge",
+    "palette": "sage green, warm cream, deep forest green",
+    "publish_date": "2026-12-23",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "nuit-neon",
+    "name": "Collection Nuit Neon",
+    "palette": "electric violet neon, deep navy black, cyan accents",
+    "publish_date": "2026-12-25",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "noir-or",
+    "name": "Collection Noir Or",
+    "palette": "luxury gold, matte black, warm cream",
+    "publish_date": "2026-12-28",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "rose-poudre",
+    "name": "Collection Rose Poudre",
+    "palette": "powder pink, warm cream, dusty mauve",
+    "publish_date": "2026-12-30",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "ocean",
+    "name": "Collection Ocean",
+    "palette": "deep ocean blue, turquoise, warm cream",
+    "publish_date": "2027-01-01",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "lavande",
+    "name": "Collection Lavande",
+    "palette": "lavender purple, warm cream, deep plum",
+    "publish_date": "2027-01-04",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "sable-dore",
+    "name": "Collection Sable Dore",
+    "palette": "golden sand, warm cream, caramel brown",
+    "publish_date": "2027-01-06",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "menthe",
+    "name": "Collection Menthe",
+    "palette": "fresh mint green, warm cream, deep teal",
+    "publish_date": "2027-01-08",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "bordeaux",
+    "name": "Collection Bordeaux",
+    "palette": "deep bordeaux wine red, warm cream, dark plum",
+    "publish_date": "2027-01-11",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "graphite",
+    "name": "Collection Graphite",
+    "palette": "graphite grey, warm cream, charcoal black",
+    "publish_date": "2027-01-13",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "olive",
+    "name": "Collection Olive",
+    "palette": "olive green, warm cream, khaki brown",
+    "publish_date": "2027-01-15",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "corail",
+    "name": "Collection Corail",
+    "palette": "coral orange, warm cream, deep teal",
+    "publish_date": "2027-01-18",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "prune",
+    "name": "Collection Prune",
+    "palette": "deep plum purple, warm cream, burgundy",
+    "publish_date": "2027-01-20",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "moutarde",
+    "name": "Collection Moutarde",
+    "palette": "mustard yellow, warm cream, dark brown",
+    "publish_date": "2027-01-22",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "glacier",
+    "name": "Collection Glacier",
+    "palette": "ice blue, white cream, deep slate blue",
+    "publish_date": "2027-01-25",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "cacao",
+    "name": "Collection Cacao",
+    "palette": "dark cacao brown, caramel, warm cream",
+    "publish_date": "2027-01-27",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "pivoine",
+    "name": "Collection Pivoine",
+    "palette": "peony pink, warm cream, deep rose",
+    "publish_date": "2027-01-29",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "foret",
+    "name": "Collection Foret",
+    "palette": "deep forest green, moss, warm cream",
+    "publish_date": "2027-02-01",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "sahara",
+    "name": "Collection Sahara",
+    "palette": "sahara sand, terracotta, dark brown",
+    "publish_date": "2027-02-03",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "perle",
+    "name": "Collection Perle",
+    "palette": "pearl white, soft gold, light grey",
+    "publish_date": "2027-02-05",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "rubis",
+    "name": "Collection Rubis",
+    "palette": "ruby red, warm cream, dark burgundy",
+    "publish_date": "2027-02-08",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "saphir",
+    "name": "Collection Saphir",
+    "palette": "sapphire blue, warm cream, deep navy",
+    "publish_date": "2027-02-10",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "emeraude",
+    "name": "Collection Emeraude",
+    "palette": "emerald green, gold accents, warm cream",
+    "publish_date": "2027-02-12",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "amethyste",
+    "name": "Collection Amethyste",
+    "palette": "amethyst purple, lilac, warm cream",
+    "publish_date": "2027-02-15",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "cuivre",
+    "name": "Collection Cuivre",
+    "palette": "copper metallic, warm cream, dark brown",
+    "publish_date": "2027-02-17",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "ardoise",
+    "name": "Collection Ardoise",
+    "palette": "slate grey blue, warm cream, charcoal",
+    "publish_date": "2027-02-19",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "vanille",
+    "name": "Collection Vanille",
+    "palette": "vanilla cream, soft caramel, light brown",
+    "publish_date": "2027-02-22",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "framboise",
+    "name": "Collection Framboise",
+    "palette": "raspberry pink red, warm cream, deep berry",
+    "publish_date": "2027-02-24",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "citron",
+    "name": "Collection Citron",
+    "palette": "lemon yellow, warm cream, olive green",
+    "publish_date": "2027-02-26",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  },
+  {
+    "slug": "minuit",
+    "name": "Collection Minuit",
+    "palette": "midnight blue black, silver, warm cream",
+    "publish_date": "2027-03-01",
+    "publish_time": "10:00 Europe/Paris",
+    "price_eur": 4.9
+  }
+]
