@@ -49,11 +49,13 @@ jobs:
           palette = os.environ["PALETTE"]
           ratio = os.environ["ASPECT_RATIO"]
           prompt = (
-              "Rich saturated abstract background artwork only, deep terracotta orange, warm cream and dark cacao brown, "
-              f"palette: {palette}. Bold geometric arches and frame shapes, premium editorial style, strong contrast, "
-              "not pale, not pastel, not washed out. Three elegant blank vertical smartphone mockups in the lower half "
-              "showing abstract geometric backgrounds, screens completely blank with no writing. "
-              "Top third is calm empty cream space. Absolutely no text, no letters, no words, no logos, no watermark anywhere."
+              "Product mockup photo style illustration: exactly three vertical smartphones standing side by side, "
+              "centered, fully visible from top to bottom, with generous margin around them, "
+              "on a solid deep terracotta background. "
+              f"Phone screens show abstract geometric social media backgrounds, palette: {palette}, "
+              "rich saturated colors, strong contrast, not pale, not pastel. "
+              "Screens are completely blank artwork, no writing on screens. "
+              "Absolutely no text, no letters, no words, no logos, no watermark anywhere in the image."
           )
           name = re.sub(r'[^a-zA-Z0-9_-]+', '-', os.environ["FILENAME"]).strip('-') or "cover"
           url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
@@ -76,17 +78,17 @@ jobs:
           from PIL import Image, ImageDraw, ImageFont
           sizes = {"16:9": (1600, 900), "1:1": (1400, 1400), "4:3": (1600, 1200)}
           W, H = sizes.get(ratio, (1600, 900))
-          im = Image.open(io.BytesIO(raw)).convert("RGB")
-          scale = max(W / im.width, H / im.height)
-          im = im.resize((int(im.width * scale), int(im.height * scale)))
-          x = (im.width - W) // 2; y = (im.height - H) // 2
-          im = im.crop((x, y, x + W, y + H))
-          overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-          d = ImageDraw.Draw(overlay)
+          src = Image.open(io.BytesIO(raw)).convert("RGB")
           panel_h = int(H * 0.40)
-          d.rectangle([0, 0, W, panel_h], fill=(250, 243, 232, 242))
-          d.rectangle([0, panel_h, W, panel_h + 8], fill=(184, 92, 56, 255))
-          im = Image.alpha_composite(im.convert("RGBA"), overlay).convert("RGB")
+          area_h = H - panel_h
+          scale = max(W / src.width, area_h / src.height)
+          src = src.resize((int(src.width * scale), int(src.height * scale)))
+          x = (src.width - W) // 2; y = (src.height - area_h) // 2
+          src = src.crop((x, y, x + W, y + area_h))
+          im = Image.new("RGB", (W, H), (250, 243, 232))
+          im.paste(src, (0, panel_h))
+          d = ImageDraw.Draw(im)
+          d.rectangle([0, panel_h - 8, W, panel_h], fill=(184, 92, 56))
           d = ImageDraw.Draw(im)
           def font(size, bold=True):
               pats = ["/usr/share/fonts/**/DejaVuSerif-Bold.ttf", "/usr/share/fonts/**/DejaVuSans-Bold.ttf", "/usr/share/fonts/**/*.ttf"]
