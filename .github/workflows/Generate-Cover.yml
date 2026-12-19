@@ -2,14 +2,29 @@ name: Generate cover Gemini
 "on":
   workflow_dispatch:
     inputs:
-      prompt:
-        description: "Prompt de la cover"
+      product_name:
+        description: "Nom du produit a ecrire sur la cover"
         required: true
+        default: "Kit Visuel Createur - Collection Terracotta"
         type: string
+      palette:
+        description: "Palette / ambiance de la collection"
+        required: true
+        default: "terracotta, creme, cacao"
+        type: string
+      aspect_ratio:
+        description: "Format Gumroad"
+        required: true
+        default: "16:9"
+        type: choice
+        options:
+          - "16:9"
+          - "1:1"
+          - "4:3"
       filename:
         description: "Nom du fichier sans extension"
         required: true
-        default: "cover-test"
+        default: "cover-terracotta"
         type: string
 permissions:
   contents: write
@@ -21,25 +36,46 @@ jobs:
       - name: Generer avec Gemini
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PROMPT: ${{ inputs.prompt }}
+          PRODUCT_NAME: ${{ inputs.product_name }}
+          PALETTE: ${{ inputs.palette }}
+          ASPECT_RATIO: ${{ inputs.aspect_ratio }}
           FILENAME: ${{ inputs.filename }}
         run: |
           python3 << 'PY'
-          import os, json, base64, urllib.request, pathlib, re
+          import os, json, base64, urllib.request, urllib.error, pathlib, re
           key = os.environ["GEMINI_API_KEY"]
-          prompt = os.environ["PROMPT"]
+          product = os.environ["PRODUCT_NAME"]
+          palette = os.environ["PALETTE"]
+          ratio = os.environ["ASPECT_RATIO"]
+          prompt = (
+              f"Cover Gumroad premium pour un kit visuel createur digital. "
+              f"Grand titre lisible exactement : \"{product}\". "
+              f"Petit sous-titre : \"10 fonds, cadres et guides HD pour Reels, stories et carrousels\". "
+              f"Palette de couleurs : {palette}. "
+              f"Montre en arriere-plan des aperçus elegants de fonds, cadres et overlays pour reseaux sociaux, "
+              f"composition propre, moderne, haut de gamme, aucun texte supplementaire, aucune faute d'orthographe."
+          )
           name = re.sub(r'[^a-zA-Z0-9_-]+', '-', os.environ["FILENAME"]).strip('-') or "cover"
           url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
-          body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
+          payload = {
+              "contents": [{"parts": [{"text": prompt}]}],
+              "generationConfig": {"imageConfig": {"aspectRatio": ratio}}
+          }
+          body = json.dumps(payload).encode()
           req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
-          with urllib.request.urlopen(req) as r:
-              data = json.load(r)
+          try:
+              with urllib.request.urlopen(req) as r:
+                  data = json.load(r)
+          except urllib.error.HTTPError as e:
+              print("ERREUR GEMINI", e.code)
+              print(e.read().decode())
+              raise SystemExit(1)
           parts = data["candidates"][0]["content"]["parts"]
           img = next(p.get("inlineData") or p.get("inline_data") for p in parts if p.get("inlineData") or p.get("inline_data"))
           pathlib.Path("covers").mkdir(exist_ok=True)
           out = pathlib.Path("covers") / f"{name}.png"
           out.write_bytes(base64.b64decode(img["data"]))
-          print(f"OK {out}")
+          print(f"OK {out} format {ratio}")
           PY
       - name: Commit cover
         run: |
