@@ -1,0 +1,59 @@
+name: Generate covers auto V3
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generer les 31 covers V3
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python3 << 'PY'
+          import os, json, base64, urllib.request, urllib.error, pathlib, shutil, time
+          key=os.environ["GEMINI_API_KEY"]
+          cols=json.load(open("collections.json",encoding="utf-8"))
+          ref=pathlib.Path("reference-cover.jpg")
+          if not ref.exists():
+              print("ERREUR reference-cover.jpg introuvable"); raise SystemExit(1)
+          ref_b64=base64.b64encode(ref.read_bytes()).decode()
+          outdir=pathlib.Path("covers-v3"); outdir.mkdir(exist_ok=True)
+          url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
+          for col in cols:
+              out=outdir/f"cover-{col['slug']}.png"
+              if out.exists():
+                  print("SKIP",out); continue
+              test=pathlib.Path("covers/cover-v3-terracotta.png")
+              if col["slug"]=="terracotta" and test.exists():
+                  shutil.copy(test,out); print("COPIE test valide",out); continue
+              print("GENERE",col["name"],flush=True)
+              prompt=(
+                "Edit this exact Gumroad product thumbnail image. Keep the exact same composition, layout, card positions, "
+                "frame positions, sizes, angles, dark charcoal-obsidian background, lighting and glow. Do not move anything. "
+                f"Only recolor the layered cards and accents to this palette: {col['palette']}. "
+                f"Replace the top pill badge text 'BATCH #02' with '{col['name'].upper()}', same pill style, wider if needed. "
+                "Keep the title 'KIT VISUEL CREATEUR' exactly, keep subtitle '10 PNG HD - 2048x2048' exactly, "
+                "keep bottom pill '4,90 EUR - ZIP' exactly. Clean, simplified, legible in tiny mobile grid. "
+                "No extra text, no extra badges, no watermark."
+              )
+              payload={"contents":[{"parts":[{"text":prompt},{"inlineData":{"mimeType":"image/jpeg","data":ref_b64}}]}],"generationConfig":{"imageConfig":{"aspectRatio":"1:1"}}}
+              req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key})
+              try:
+                  with urllib.request.urlopen(req) as r: data=json.load(r)
+              except urllib.error.HTTPError as e:
+                  print("ERREUR GEMINI",e.code); print(e.read().decode()); raise SystemExit(1)
+              parts=data["candidates"][0]["content"]["parts"]
+              img=next(p.get("inlineData") or p.get("inline_data") for p in parts if p.get("inlineData") or p.get("inline_data"))
+              out.write_bytes(base64.b64decode(img["data"])); print("OK",out,flush=True)
+              time.sleep(2)
+          PY
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add covers-v3/
+          git commit -m "covers v3 auto" || echo "rien"
+          git push
