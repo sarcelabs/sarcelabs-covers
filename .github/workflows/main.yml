@@ -1,0 +1,22 @@
+name: Test download auto
+
+on:
+  workflow_dispatch:
+
+  permissions:
+    contents: write
+
+    jobs:
+      test:
+          runs-on: ubuntu-latest
+              steps:
+                - uses: actions/checkout@v4
+
+                        - name: Test ecriture
+                          run: |
+                            date > test-auto.txt
+                                      git config user.name "github-actions[bot]"
+                                      git config user.email "github-actions[bot]@users.noreply.github.com"
+                                      git add test-auto.txt
+                                      git commit -m "test download auto"
+                                      git push
