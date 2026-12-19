@@ -1,0 +1,50 @@
+name: Generate cover Gemini
+"on":
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Prompt de la cover"
+        required: true
+        type: string
+      filename:
+        description: "Nom du fichier sans extension"
+        required: true
+        default: "cover-test"
+        type: string
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generer avec Gemini
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PROMPT: ${{ inputs.prompt }}
+          FILENAME: ${{ inputs.filename }}
+        run: |
+          python3 << 'PY'
+          import os, json, base64, urllib.request, pathlib, re
+          key = os.environ["GEMINI_API_KEY"]
+          prompt = os.environ["PROMPT"]
+          name = re.sub(r'[^a-zA-Z0-9_-]+', '-', os.environ["FILENAME"]).strip('-') or "cover"
+          url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
+          body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
+          req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
+          with urllib.request.urlopen(req) as r:
+              data = json.load(r)
+          parts = data["candidates"][0]["content"]["parts"]
+          img = next(p.get("inlineData") or p.get("inline_data") for p in parts if p.get("inlineData") or p.get("inline_data"))
+          pathlib.Path("covers").mkdir(exist_ok=True)
+          out = pathlib.Path("covers") / f"{name}.png"
+          out.write_bytes(base64.b64decode(img["data"]))
+          print(f"OK {out}")
+          PY
+      - name: Commit cover
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add covers/
+          git commit -m "cover: ${{ inputs.filename }}" || echo "rien a commit"
+          git push
