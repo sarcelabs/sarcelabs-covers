@@ -87,7 +87,7 @@ jobs:
           pill(W//2,55,product.upper(),40,copper,dark)
           centered("KIT VISUEL CREATEUR",150,104,cream)
           centered("10 PNG HD - 2048x2048",285,52,copper)
-pill(W//2,H-140,"4,90 EUR - ZIP",46,copper,dark)
+          pill(W//2,H-140,"4,90 EUR - ZIP",46,copper,dark)
           pathlib.Path("covers").mkdir(exist_ok=True)
           out=pathlib.Path("covers")/f"{name}.png"; im.save(out,"PNG"); print("OK",out)
           PY
