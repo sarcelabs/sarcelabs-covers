@@ -1,0 +1,141 @@
+name: Generate kits ZIP
+"on":
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
+      - name: Generer les 31 kits
+        run: |
+          python3 << 'PY'
+          import json, os, zipfile, random, math
+          from PIL import Image, ImageDraw, ImageFilter
+
+          S=2048
+          COLORS={
+          "terracotta":((176,84,52),(250,243,232),(62,38,28)),
+          "sauge":((138,158,128),(250,243,232),(44,66,48)),
+          "nuit-neon":((124,58,237),(34,211,238),(10,10,28)),
+          "noir-or":((201,162,75),(250,243,232),(18,16,14)),
+          "rose-poudre":((232,180,188),(250,243,232),(122,84,98)),
+          "ocean":((28,100,160),(64,196,196),(10,34,58)),
+          "lavande":((168,148,214),(250,243,232),(74,52,104)),
+          "sable-dore":((214,178,110),(250,243,232),(120,84,48)),
+          "menthe":((140,214,178),(250,243,232),(22,84,78)),
+          "bordeaux":((110,30,46),(250,243,232),(52,18,34)),
+          "graphite":((110,112,118),(250,243,232),(32,32,36)),
+          "olive":((128,134,72),(250,243,232),(74,70,40)),
+          "corail":((240,120,92),(250,243,232),(20,84,88)),
+          "prune":((104,52,96),(250,243,232),(70,26,44)),
+          "moutarde":((216,168,44),(250,243,232),(82,58,30)),
+          "glacier":((168,206,232),(255,252,244),(52,76,104)),
+          "cacao":((96,60,40),(222,170,116),(44,28,20)),
+          "pivoine":((232,140,172),(250,243,232),(140,44,78)),
+          "foret":((36,92,58),(150,176,120),(18,44,30)),
+          "sahara":((222,188,138),(196,110,72),(84,56,36)),
+          "perle":((238,232,222),(216,190,140),(150,150,156)),
+          "rubis":((172,28,52),(250,243,232),(84,14,32)),
+          "saphir":((36,72,168),(250,243,232),(16,28,72)),
+          "emeraude":((24,140,96),(216,190,120),(14,64,48)),
+          "amethyste":((146,96,196),(204,180,232),(66,36,96)),
+          "cuivre":((192,116,72),(250,243,232),(74,44,30)),
+          "ardoise":((104,122,142),(250,243,232),(40,48,60)),
+          "vanille":((242,226,196),(222,186,140),(150,116,82)),
+          "framboise":((208,48,96),(250,243,232),(110,24,58)),
+          "citron":((236,208,64),(250,243,232),(110,122,48)),
+          "minuit":((28,36,72),(200,208,224),(10,12,26)),
+          }
+
+          def lerp(a,b,t): return tuple(int(a[i]+(b[i]-a[i])*t) for i in range(3))
+
+          def gradient(top,bottom,glow=None):
+              img=Image.new("RGB",(S,S))
+              d=ImageDraw.Draw(img)
+              for y in range(S):
+                  d.line([(0,y),(S,y)],fill=lerp(top,bottom,y/(S-1)))
+              if glow:
+                  g=Image.new("RGB",(S,S),(0,0,0)); gd=ImageDraw.Draw(g)
+                  gd.ellipse([S*0.15,S*0.1,S*0.85,S*0.8],fill=glow)
+                  g=g.filter(ImageFilter.GaussianBlur(320))
+                  img=Image.blend(img,Image.new("RGB",(S,S),glow),0.0)
+                  from PIL import ImageChops
+                  img=ImageChops.screen(img,g.point(lambda v:int(v*0.35)))
+              return img
+
+          def grain(img,amount=14,seed=1):
+              random.seed(seed)
+              n=Image.effect_noise((S,S),28).convert("L")
+              noise=Image.merge("RGB",(n,n,n))
+              return Image.blend(img,noise,amount/255)
+
+          def vignette(img):
+              v=Image.new("L",(S,S),0); d=ImageDraw.Draw(v)
+              d.ellipse([-S*0.25,-S*0.25,S*1.25,S*1.25],fill=255)
+              v=v.filter(ImageFilter.GaussianBlur(260))
+              return Image.composite(img,Image.new("RGB",(S,S),(8,8,10)),v)
+
+          def frame(color,width,double=False):
+              img=Image.new("RGBA",(S,S),(0,0,0,0)); d=ImageDraw.Draw(img)
+              m=140
+              d.rounded_rectangle([m,m,S-m,S-m],radius=48,outline=color+(255,),width=width)
+              if double:
+                  m2=m+width+26
+                  d.rounded_rectangle([m2,m2,S-m2,S-m2],radius=36,outline=color+(200,),width=max(4,width//3))
+              return img
+
+          def dashed(d,box,color,w=5,dash=34,gap=24):
+              x0,y0,x1,y1=box
+              x=x0
+              while x<x1:
+                  d.line([(x,y0),(min(x+dash,x1),y0)],fill=color,width=w)
+                  d.line([(x,y1),(min(x+dash,x1),y1)],fill=color,width=w); x+=dash+gap
+              y=y0
+              while y<y1:
+                  d.line([(x0,y),(x0,min(y+dash,y1))],fill=color,width=w)
+                  d.line([(x1,y),(x1,min(y+dash,y1))],fill=color,width=w); y+=dash+gap
+
+          cols=json.load(open("collections.json",encoding="utf-8"))
+          os.makedirs("kits",exist_ok=True)
+          for col in cols:
+              slug=col["slug"]; main,cream,dark=COLORS[slug]
+              name=col["name"].replace("Collection ","")
+              folder=f"Kit-Visuel-Createur-{name}"
+              os.makedirs(folder,exist_ok=True)
+              def save(img,fn): img.save(os.path.join(folder,fn),optimize=True)
+              save(grain(vignette(gradient(lerp(dark,main,0.35),dark,glow=main)),10,hash(slug)%999),"01_fond_principal.png")
+              save(grain(gradient(cream,lerp(cream,main,0.45)),8,2),"02_fond_clair.png")
+              save(grain(vignette(gradient(main,lerp(main,dark,0.7),glow=cream)),12,3),"03_fond_sature.png")
+              save(frame(cream,16,True),"04_cadre_double_clair.png")
+              save(frame(dark,8,False),"05_cadre_fin_sombre.png")
+              save(frame(main,12,True),"06_cadre_collection.png")
+              band=Image.new("RGBA",(S,S),(0,0,0,0)); bd=ImageDraw.Draw(band)
+              bd.rounded_rectangle([180,S-620,S-180,S-300],radius=64,fill=dark+(150,),outline=cream+(120,),width=3)
+              save(band,"07_bandeau_verre.png")
+              save(grain(Image.new("RGB",(S,S),(128,128,128)),60,7),"08_grain_argentique.png")
+              guide=Image.new("RGBA",(S,S),(0,0,0,0)); gd=ImageDraw.Draw(guide)
+              w=int(S*9/16); x0=(S-w)//2
+              dashed(gd,(x0,60,x0+w,S-60),(255,255,255,220))
+              dashed(gd,(x0,300,x0+w,S-420),(255,255,255,140))
+              save(guide,"09_guide_reel_9x16.png")
+              guide2=Image.new("RGBA",(S,S),(0,0,0,0)); g2=ImageDraw.Draw(guide2)
+              dashed(g2,(120,120,S-120,S-120),(255,255,255,220))
+              dashed(g2,(120,360,S-120,S-360),(255,255,255,140))
+              save(guide2,"10_guide_post_1x1.png")
+              with open(os.path.join(folder,"LISEZ-MOI.txt"),"w",encoding="utf-8") as f:
+                  f.write(f"KIT VISUEL CREATEUR - COLLECTION {name.upper()}\nSARCELABS\n\nContenu : 10 PNG HD 2048x2048\n"
+                          "01-03 fonds, 04-06 cadres transparents, 07 bandeau verre, 08 grain (mode fusion), 09-10 guides.\n\n"
+                          "Usage personnel et commercial autorise (Canva, CapCut, Photoshop, Figma).\nRevente ou redistribution des fichiers interdite.\n")
+              with zipfile.ZipFile(f"kits/{folder}.zip","w",zipfile.ZIP_DEFLATED) as zf:
+                  for fn in sorted(os.listdir(folder)):
+                      zf.write(os.path.join(folder,fn),arcname=os.path.join(folder,fn))
+              print("OK",folder,flush=True)
+          print("TERMINE")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kits-sarcelabs
+          path: kits/
