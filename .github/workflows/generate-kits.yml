@@ -68,7 +68,7 @@ jobs:
 
           def grain(img,amount=14,seed=1):
               random.seed(seed)
-              n=Image.effect_noise((S,S),28).convert("L")
+              n=Image.effect_noise((1024,1024),28).convert("L").resize((S,S),Image.BICUBIC)
               noise=Image.merge("RGB",(n,n,n))
               return Image.blend(img,noise,amount/255)
 
@@ -106,16 +106,21 @@ jobs:
               folder=f"Kit-Visuel-Createur-{name}"
               os.makedirs(folder,exist_ok=True)
               def save(img,fn): img.save(os.path.join(folder,fn),optimize=True)
-              save(grain(vignette(gradient(lerp(dark,main,0.35),dark,glow=main)),10,hash(slug)%999),"01_fond_principal.png")
-              save(grain(gradient(cream,lerp(cream,main,0.45)),8,2),"02_fond_clair.png")
-              save(grain(vignette(gradient(main,lerp(main,dark,0.7),glow=cream)),12,3),"03_fond_sature.png")
-              save(frame(cream,16,True),"04_cadre_double_clair.png")
-              save(frame(dark,8,False),"05_cadre_fin_sombre.png")
-              save(frame(main,12,True),"06_cadre_collection.png")
-              band=Image.new("RGBA",(S,S),(0,0,0,0)); bd=ImageDraw.Draw(band)
-              bd.rounded_rectangle([180,S-620,S-180,S-300],radius=64,fill=dark+(150,),outline=cream+(120,),width=3)
-              save(band,"07_bandeau_verre.png")
-              save(grain(Image.new("RGB",(S,S),(128,128,128)),60,7),"08_grain_argentique.png")
+              save(grain(vignette(gradient(dark,lerp(dark,main,0.65),glow=main)),10,hash(slug)%999),f"01_fond_{slug}_chaud.png")
+              save(grain(gradient(cream,lerp(cream,main,0.45)),8,2),"02_fond_craie_sable.png")
+              save(grain(vignette(gradient((12,12,16),lerp(dark,main,0.8))),12,3),"03_fond_nuit_collection.png")
+              save(frame(cream,16,True),"04_cadre_double_ivoire.png")
+              save(frame(dark,8,False),"05_cadre_encre_fin.png")
+              mask=Image.new("L",(S,S),0); md=ImageDraw.Draw(mask)
+              md.ellipse([S*0.08,S*0.24,S*0.92,S*0.76],fill=255)
+              mask=mask.filter(ImageFilter.GaussianBlur(220))
+              soft=Image.new("RGBA",(S,S),(255,255,255,0)); soft.putalpha(mask.point(lambda v:int(v*0.85)))
+              save(soft,"06_masque_flou_doux.png")
+              band=Image.new("RGBA",(S,S),(255,255,255,0)); bm=Image.new("L",(S,S),0); bd=ImageDraw.Draw(bm)
+              bd.rectangle([0,S//2-210,S,S//2+210],fill=110)
+              bm=bm.filter(ImageFilter.GaussianBlur(18)); band.putalpha(bm)
+              save(band,"07_bandeau_verre_neutre.png")
+              save(grain(Image.new("RGB",(S,S),(26,26,28)),42,7),"08_grain_argentique_leger.png")
               guide=Image.new("RGBA",(S,S),(0,0,0,0)); gd=ImageDraw.Draw(guide)
               w=int(S*9/16); x0=(S-w)//2
               dashed(gd,(x0,60,x0+w,S-60),(255,255,255,220))
@@ -127,7 +132,7 @@ jobs:
               save(guide2,"10_guide_post_1x1.png")
               with open(os.path.join(folder,"LISEZ-MOI.txt"),"w",encoding="utf-8") as f:
                   f.write(f"KIT VISUEL CREATEUR - COLLECTION {name.upper()}\nSARCELABS\n\nContenu : 10 PNG HD 2048x2048\n"
-                          "01-03 fonds, 04-06 cadres transparents, 07 bandeau verre, 08 grain (mode fusion), 09-10 guides.\n\n"
+                          "01-03 fonds, 04-05 cadres transparents, 06 masque flou doux, 07 bandeau verre, 08 grain (mode fusion), 09-10 guides.\n\n"
                           "Usage personnel et commercial autorise (Canva, CapCut, Photoshop, Figma).\nRevente ou redistribution des fichiers interdite.\n")
               with zipfile.ZipFile(f"kits/{folder}.zip","w",zipfile.ZIP_DEFLATED) as zf:
                   for fn in sorted(os.listdir(folder)):
