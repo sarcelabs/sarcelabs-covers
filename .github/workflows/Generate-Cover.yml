@@ -3,14 +3,14 @@ name: Generate cover Gemini
   workflow_dispatch:
     inputs:
       product_name:
-        description: "Nom du produit a ecrire sur la cover"
+        description: "Titre court a ecrire sur la cover"
         required: true
-        default: "Kit Visuel Createur - Collection Terracotta"
+        default: "Collection Terracotta"
         type: string
       palette:
-        description: "Palette / ambiance de la collection"
+        description: "Palette / ambiance"
         required: true
-        default: "terracotta, creme, cacao"
+        default: "deep terracotta, warm cream, dark cacao brown"
         type: string
       aspect_ratio:
         description: "Format Gumroad"
@@ -48,21 +48,21 @@ jobs:
           palette = os.environ["PALETTE"]
           ratio = os.environ["ASPECT_RATIO"]
           prompt = (
-              f"Cover Gumroad premium pour un kit visuel createur digital. "
-              f"Grand titre lisible exactement : \"{product}\". "
-              f"Petit sous-titre : \"10 fonds, cadres et guides HD pour Reels, stories et carrousels\". "
-              f"Palette de couleurs : {palette}. "
-              f"Montre en arriere-plan des aperçus elegants de fonds, cadres et overlays pour reseaux sociaux, "
-              f"composition propre, moderne, haut de gamme, aucun texte supplementaire, aucune faute d'orthographe."
+              "Premium digital product cover, clean editorial design, warm cream background, "
+              f"rich saturated colors: {palette}. Strong contrast, not pale, not washed out. "
+              "Top center, small uppercase label with exact text: KIT VISUEL CREATEUR. "
+              f"Below it, one large elegant serif title with exact text: {product}. "
+              "Spell every word letter by letter exactly as written, no accents added, no extra letters. "
+              "Below the title, small exact subtitle: Fonds, cadres et guides HD. "
+              "Bottom half: exactly three neat vertical smartphone mockups side by side showing abstract "
+              "social media backgrounds and clean frame overlays in the same palette, sharp edges, aligned. "
+              "Dark cacao brown text for readability. "
+              "Absolutely no other text anywhere, no brand names, no logos, no watermark, no gibberish letters."
           )
           name = re.sub(r'[^a-zA-Z0-9_-]+', '-', os.environ["FILENAME"]).strip('-') or "cover"
           url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent"
-          payload = {
-              "contents": [{"parts": [{"text": prompt}]}],
-              "generationConfig": {"imageConfig": {"aspectRatio": ratio}}
-          }
-          body = json.dumps(payload).encode()
-          req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
+          payload = {"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"imageConfig": {"aspectRatio": ratio}}}
+          req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={"Content-Type": "application/json", "x-goog-api-key": key})
           try:
               with urllib.request.urlopen(req) as r:
                   data = json.load(r)
