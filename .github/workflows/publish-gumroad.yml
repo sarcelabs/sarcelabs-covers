@@ -261,6 +261,7 @@ jobs:
                   "description":desc,"custom_receipt_text":"Merci pour ton achat ! Ton kit est dans le ZIP telechargeable ci-dessus : 10 PNG HD 2048x2048 + LISEZ-MOI. Compatible Canva, CapCut, Photoshop et Figma. Usage personnel et commercial autorise, revente des fichiers interdite. Bonnes creations ! - SARCELABS","custom_permalink":f"kit-visuel-{slug}",
                   "files[][url]":zip_url,"tags[]":["canva","templates","fonds","createur","instagram"]})
               pid=prod["product"]["id"]; print("PRODUIT CREE",pid,prod["product"].get("short_url"))
+              print("receipt",api("PUT",f"/products/{urllib.parse.quote(pid,safe='')}",{"custom_receipt_text":"Merci pour ton achat ! Ton kit est dans le ZIP telechargeable ci-dessus : 10 PNG HD 2048x2048 + LISEZ-MOI. Compatible Canva, CapCut, Photoshop et Figma. Usage personnel et commercial autorise, revente des fichiers interdite. Bonnes creations ! - SARCELABS","custom_receipt":"Merci pour ton achat ! Ton kit est dans le ZIP telechargeable ci-dessus : 10 PNG HD 2048x2048 + LISEZ-MOI. Compatible Canva, CapCut, Photoshop et Figma. Usage personnel et commercial autorise, revente des fichiers interdite. Bonnes creations ! - SARCELABS"}))
               if os.path.exists(cover_path):
                   cover_url=f"https://raw.githubusercontent.com/sarcelabs/sarcelabs-covers/main/covers-final/cover-{slug}.png"
                   print("COVER URL",cover_url)
