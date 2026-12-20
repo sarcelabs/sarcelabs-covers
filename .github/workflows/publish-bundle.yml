@@ -145,9 +145,9 @@ jobs:
                           "Usage personnel et commercial autorise (Canva, CapCut, Photoshop, Figma).\nRevente ou redistribution des fichiers interdite.\n")
               print("OK",folder,flush=True)
               return folder
-          from multiprocessing import Pool
-          with Pool(4) as pool:
-              folders=pool.map(make_kit,cols)
+          from concurrent.futures import ThreadPoolExecutor
+          with ThreadPoolExecutor(max_workers=4) as ex:
+              folders=list(ex.map(make_kit,cols))
           print("31 KITS GENERES",flush=True)
 
           # ---------- Mega ZIP ----------
