@@ -109,8 +109,7 @@ jobs:
                   d.line([(x1,y),(x1,min(y+dash,y1))],fill=color,width=w); y+=dash+gap
 
           cols=json.load(open("collections.json",encoding="utf-8"))
-          folders=[]
-          for col in cols:
+          def make_kit(col):
               slug=col["slug"]; main,cream,dark=COLORS[slug]
               name=col["name"].replace("Collection ","")
               folder=f"Kit-Visuel-Createur-{name}"
@@ -144,12 +143,16 @@ jobs:
                   f.write(f"KIT VISUEL CREATEUR - COLLECTION {name.upper()}\nSARCELABS\n\nContenu : 10 PNG HD 2048x2048\n"
                           "01-03 fonds, 04-05 cadres transparents, 06 masque flou doux, 07 bandeau verre, 08 grain (mode fusion), 09-10 guides.\n\n"
                           "Usage personnel et commercial autorise (Canva, CapCut, Photoshop, Figma).\nRevente ou redistribution des fichiers interdite.\n")
-              folders.append(folder)
               print("OK",folder,flush=True)
+              return folder
+          from multiprocessing import Pool
+          with Pool(4) as pool:
+              folders=pool.map(make_kit,cols)
+          print("31 KITS GENERES",flush=True)
 
           # ---------- Mega ZIP ----------
           mega="Kit-Visuel-Createur-Collection-Complete.zip"
-          with zipfile.ZipFile(mega,"w",zipfile.ZIP_DEFLATED) as zf:
+          with zipfile.ZipFile(mega,"w",zipfile.ZIP_STORED) as zf:
               for folder in folders:
                   for fn in sorted(os.listdir(folder)):
                       zf.write(os.path.join(folder,fn),arcname=os.path.join("Collection-Complete",folder,fn))
@@ -173,8 +176,11 @@ jobs:
           center("KIT VISUEL CREATEUR",230,font(118),(250,243,232))
           center("31 COLLECTIONS  -  310 PNG HD 2048x2048",400,font(54,False),(230,220,205))
           center("ACCES ANTICIPE  -  44,90 EUR",520,font(58),(201,162,75))
-          cover.save("cover-bundle.png",optimize=True)
-          print("COVER BUNDLE OK",flush=True)
+          if os.path.exists("cover-bundle.png"):
+              print("COVER BUNDLE MANUELLE DETECTEE, on la garde")
+          else:
+              print("COVER EXISTANTE CONSERVEE" if os.path.exists("cover-bundle.png") else "COVER BUNDLE OK",flush=True)
+          if not os.path.exists("cover-bundle.png"): cover.save("cover-bundle.png",optimize=True)
 
           # Commit cover AVANT que Gumroad la recupere via raw GitHub
           import subprocess, time
@@ -205,8 +211,12 @@ jobs:
                       req=urllib.request.Request(part["presigned_url"],data=seg,method="PUT")
                       with urllib.request.urlopen(req) as r: etag=r.headers.get("ETag")
                       parts.append((n,etag)); print("part",n,etag,flush=True)
-              done=api("POST","/files/complete",{"upload_id":pre["upload_id"],"key":pre["key"],
-                  "parts[][part_number]":[n for n,_ in parts],"parts[][etag]":[e for _,e in parts]})
+              payload=[("upload_id",pre["upload_id"]),("key",pre["key"])]
+              for n,e in parts:
+                  payload.append(("parts[][part_number]",n))
+                  payload.append(("parts[][etag]",e))
+
+              done=api("POST","/files/complete",payload)
               print("upload OK",done.get("file_url") or pre.get("file_url"))
               return done.get("file_url") or pre["file_url"]
           state={}
