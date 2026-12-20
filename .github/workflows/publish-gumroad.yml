@@ -119,6 +119,15 @@ jobs:
           cols=json.load(open("collections.json",encoding="utf-8"))
           os.makedirs("kits",exist_ok=True)
           only=os.environ.get("ONLY_SLUG","")
+          _mode=os.environ.get("MODE","publish_due")
+          if _mode=="fix_cover":
+              only="__none__"
+          elif _mode=="test_draft" and not only:
+              only="terracotta"
+          elif _mode=="publish_due" and not only:
+              from datetime import date as _date
+              _due=[c["slug"] for c in cols if c["publish_date"]==_date.today().isoformat()]
+              only=_due[0] if _due else "__none__"
           for col in [c for c in cols if not only or c["slug"]==only]:
               slug=col["slug"]; main,cream,dark=COLORS[slug]
               name=col["name"].replace("Collection ","")
