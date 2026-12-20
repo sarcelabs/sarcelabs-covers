@@ -7,7 +7,7 @@ name: Publish Gumroad auto
         required: true
         default: "test_draft"
         type: choice
-        options: ["test_draft","publish_due"]
+        options: ["test_draft","publish_due","fix_cover"]
       slug:
         description: "Slug collection (vide = celle du jour / Terracotta en test)"
         required: false
@@ -118,7 +118,7 @@ jobs:
 
           cols=json.load(open("collections.json",encoding="utf-8"))
           os.makedirs("kits",exist_ok=True)
-          only=os.environ.get("ONLY_SLUG","") or ("terracotta" if os.environ.get("MODE")=="test_draft" else "")
+          only=os.environ.get("ONLY_SLUG","")
           for col in [c for c in cols if not only or c["slug"]==only]:
               slug=col["slug"]; main,cream,dark=COLORS[slug]
               name=col["name"].replace("Collection ","")
@@ -171,7 +171,7 @@ jobs:
 
           def api(method,path,data=None):
               url="https://api.gumroad.com/v2"+path
-              body=urllib.parse.urlencode(data,doseq=True).encode() if data else None
+              body=urllib.parse.urlencode(data).encode() if data else None
               req=urllib.request.Request(url,data=body,method=method,headers={"Authorization":"Bearer "+TOKEN})
               try:
                   with urllib.request.urlopen(req) as r: return json.load(r)
@@ -208,11 +208,31 @@ jobs:
           state={}
           if os.path.exists("gumroad-state.json"): state=json.load(open("gumroad-state.json"))
 
+          if MODE=="fix_cover":
+              for p in existing:
+                  nm=p.get("name","")
+                  for col in cols:
+                      if nm.endswith("Collection "+col["name"].replace("Collection ","")):
+                          url=f"https://raw.githubusercontent.com/sarcelabs/sarcelabs-covers/main/covers-final/cover-{col['slug']}.png"
+                          pid=urllib.parse.quote(p["id"],safe='')
+                          print("FIX",nm,url)
+                          print("cover",api("POST",f"/products/{pid}/covers",{"url":url}))
+                          print("thumb",api("POST",f"/products/{pid}/thumbnail",{"url":url}))
+                          print("disable",api("PUT",f"/products/{pid}/disable"))
+                          print("receipt",api("PUT",f"/products/{pid}",{"custom_receipt_text":"Merci pour ton achat ! Ton kit est dans le ZIP telechargeable ci-dessus : 10 PNG HD 2048x2048 + LISEZ-MOI. Compatible Canva, CapCut, Photoshop et Figma. Usage personnel et commercial autorise, revente des fichiers interdite. Bonnes creations ! - SARCELABS"}))
+              raise SystemExit(0)
           for col in due:
               slug=col["slug"]; name=col["name"].replace("Collection ","")
               title=f"Kit Visuel Createur - Collection {name}"
               if slug in state:
-                  print("DEJA TRAITE",slug,state[slug]); continue
+                  if MODE=="publish_due" and not state[slug].get("published"):
+                      pid0=urllib.parse.quote(state[slug]["product_id"],safe='')
+                      print("PUBLISH EXISTANT",api("PUT",f"/products/{pid0}/enable"))
+                      state[slug]["published"]=True
+                      json.dump(state,open("gumroad-state.json","w"),indent=2,ensure_ascii=False)
+                  else:
+                      print("DEJA TRAITE",slug,state[slug])
+                  continue
               if title in existing_names:
                   print("EXISTE DEJA sur Gumroad, skip",title); continue
               zip_path=f"kits/Kit-Visuel-Createur-{name}.zip"
@@ -229,12 +249,12 @@ jobs:
                     "Telechargement immediat apres achat.</p>")
               prod=api("POST","/products",{
                   "native_type":"digital","name":title,"price":490,"price_currency_type":"eur",
-                  "description":desc,"custom_permalink":f"kit-visuel-{slug}",
+                  "description":desc,"custom_receipt_text":"Merci pour ton achat ! Ton kit est dans le ZIP telechargeable ci-dessus : 10 PNG HD 2048x2048 + LISEZ-MOI. Compatible Canva, CapCut, Photoshop et Figma. Usage personnel et commercial autorise, revente des fichiers interdite. Bonnes creations ! - SARCELABS","custom_permalink":f"kit-visuel-{slug}",
                   "files[][url]":zip_url,"tags[]":["canva","templates","fonds","createur","instagram"]})
-              print("REPONSE PRODUIT",prod)
               pid=prod["product"]["id"]; print("PRODUIT CREE",pid,prod["product"].get("short_url"))
               if os.path.exists(cover_path):
-                  cover_url=upload_file(cover_path)
+                  cover_url=f"https://raw.githubusercontent.com/sarcelabs/sarcelabs-covers/main/covers-final/cover-{slug}.png"
+              print("COVER URL",cover_url)
                   print("cover",api("POST",f"/products/{urllib.parse.quote(pid,safe='')}/covers",{"url":cover_url}))
                   print("thumb",api("POST",f"/products/{urllib.parse.quote(pid,safe='')}/thumbnail",{"url":cover_url}))
               else:
